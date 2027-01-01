@@ -16,6 +16,7 @@
     * [178. Rank Scores](#178-rank-scores)
     * [180. Consecutive Numbers](#180-consecutive-numbers)
     * [626. Exchange Seats](#626-exchange-seats)
+    * [参考资料](#参考资料)
 <!-- GFM-TOC -->
 
 
@@ -25,7 +26,7 @@ https://leetcode.com/problems/big-countries/description/
 
 ### Description
 
-```html
+```text
 +-----------------+------------+------------+--------------+---------------+
 | name            | continent  | area       | population   | gdp           |
 +-----------------+------------+------------+--------------+---------------+
@@ -37,9 +38,9 @@ https://leetcode.com/problems/big-countries/description/
 +-----------------+------------+------------+--------------+---------------+
 ```
 
-查找面积超过 3,000,000 或者人口数超过 25,000,000 的国家。
+查找面积至少 3,000,000 或者人口至少 25,000,000 的国家。
 
-```html
+```text
 +--------------+-------------+--------------+
 | name         | population  | area         |
 +--------------+-------------+--------------+
@@ -57,8 +58,8 @@ SELECT name,
 FROM
     World
 WHERE
-    area > 3000000
-    OR population > 25000000;
+    area >= 3000000
+    OR population >= 25000000;
 ```
 
 ### SQL Schema
@@ -72,20 +73,20 @@ IF
 CREATE TABLE World ( NAME VARCHAR ( 255 ), continent VARCHAR ( 255 ), area INT, population INT, gdp INT );
 INSERT INTO World ( NAME, continent, area, population, gdp )
 VALUES
-    ( 'Afghanistan', 'Asia', '652230', '25500100', '203430000' ),
-    ( 'Albania', 'Europe', '28748', '2831741', '129600000' ),
-    ( 'Algeria', 'Africa', '2381741', '37100000', '1886810000' ),
-    ( 'Andorra', 'Europe', '468', '78115', '37120000' ),
-    ( 'Angola', 'Africa', '1246700', '20609294', '1009900000' );
+    ( 'Afghanistan', 'Asia', '652230', '25500100', '20343000' ),
+    ( 'Albania', 'Europe', '28748', '2831741', '12960000' ),
+    ( 'Algeria', 'Africa', '2381741', '37100000', '188681000' ),
+    ( 'Andorra', 'Europe', '468', '78115', '3712000' ),
+    ( 'Angola', 'Africa', '1246700', '20609294', '100990000' );
 ```
 
 ## 627. Swap Salary
 
-https://leetcode.com/problems/swap-salary/description/
+https://leetcode.com/problems/swap-sex-of-employees/description/
 
 ### Description
 
-```html
+```text
 | id | name | sex | salary |
 |----|------|-----|--------|
 | 1  | A    | m   | 2500   |
@@ -96,7 +97,7 @@ https://leetcode.com/problems/swap-salary/description/
 
 只用一个 SQL 查询，将 sex 字段反转。
 
-```html
+```text
 | id | name | sex | salary |
 |----|------|-----|--------|
 | 1  | A    | f   | 2500   |
@@ -109,9 +110,9 @@ https://leetcode.com/problems/swap-salary/description/
 
 两个相等的数异或的结果为 0，而 0 与任何一个数异或的结果为这个数。
 
-sex  字段只有两个取值：'f' 和 'm'，并且有以下规律：
+sex 字段只有两个取值：'f' 和 'm'，并且有以下规律：
 
-```
+```text
 'f' ^ ('m' ^ 'f') = 'm' ^ ('f' ^ 'f') = 'm'
 'm' ^ ('m' ^ 'f') = 'f' ^ ('m' ^ 'm') = 'f'
 ```
@@ -121,6 +122,13 @@ sex  字段只有两个取值：'f' 和 'm'，并且有以下规律：
 ```sql
 UPDATE salary
 SET sex = CHAR ( ASCII(sex) ^ ASCII( 'm' ) ^ ASCII( 'f' ) );
+```
+
+用 CASE 写更直观：
+
+```sql
+UPDATE salary
+SET sex = CASE sex WHEN 'm' THEN 'f' ELSE 'm' END;
 ```
 
 ### SQL Schema
@@ -145,7 +153,7 @@ https://leetcode.com/problems/not-boring-movies/description/
 ### Description
 
 
-```html
+```text
 +---------+-----------+--------------+-----------+
 |   id    | movie     |  description |  rating   |
 +---------+-----------+--------------+-----------+
@@ -159,7 +167,7 @@ https://leetcode.com/problems/not-boring-movies/description/
 
 查找 id 为奇数，并且 description 不是 boring 的电影，按 rating 降序。
 
-```html
+```text
 +---------+-----------+--------------+-----------+
 |   id    | movie     |  description |  rating   |
 +---------+-----------+--------------+-----------+
@@ -188,7 +196,7 @@ ORDER BY
 DROP TABLE
 IF
     EXISTS cinema;
-CREATE TABLE cinema ( id INT, movie VARCHAR ( 255 ), description VARCHAR ( 255 ), rating FLOAT ( 2, 1 ) );
+CREATE TABLE cinema ( id INT, movie VARCHAR ( 255 ), description VARCHAR ( 255 ), rating DECIMAL ( 2, 1 ) );
 INSERT INTO cinema ( id, movie, description, rating )
 VALUES
     ( 1, 'War', 'great 3D', 8.9 ),
@@ -200,11 +208,11 @@ VALUES
 
 ## 596. Classes More Than 5 Students
 
-https://leetcode.com/problems/classes-more-than-5-students/description/
+https://leetcode.com/problems/classes-with-at-least-5-students/description/
 
 ### Description
 
-```html
+```text
 +---------+------------+
 | student | class      |
 +---------+------------+
@@ -222,7 +230,7 @@ https://leetcode.com/problems/classes-more-than-5-students/description/
 
 查找有五名及以上 student 的 class。
 
-```html
+```text
 +---------+
 | class   |
 +---------+
@@ -232,7 +240,7 @@ https://leetcode.com/problems/classes-more-than-5-students/description/
 
 ### Solution
 
-对 class 列进行分组之后，再使用 count 汇总函数统计每个分组的记录个数，之后使用 HAVING 进行筛选。HAVING  针对分组进行筛选，而 WHERE 针对每个记录（行）进行筛选。
+对 class 列进行分组之后，再使用 count 汇总函数统计每个分组的记录个数，之后使用 HAVING 进行筛选。HAVING 针对分组进行筛选，而 WHERE 针对每个记录（行）进行筛选。
 
 ```sql
 SELECT
@@ -273,7 +281,7 @@ https://leetcode.com/problems/duplicate-emails/description/
 
 邮件地址表：
 
-```html
+```text
 +----+---------+
 | Id | Email   |
 +----+---------+
@@ -285,7 +293,7 @@ https://leetcode.com/problems/duplicate-emails/description/
 
 查找重复的邮件地址：
 
-```html
+```text
 +---------+
 | Email   |
 +---------+
@@ -295,7 +303,7 @@ https://leetcode.com/problems/duplicate-emails/description/
 
 ### Solution
 
-对 Email 进行分组，如果并使用 COUNT 进行计数统计，结果大于等于 2 的表示 Email  重复。
+对 Email 进行分组，并使用 COUNT 进行计数统计，结果大于等于 2 的表示 Email 重复。
 
 ```sql
 SELECT
@@ -331,19 +339,19 @@ https://leetcode.com/problems/delete-duplicate-emails/description/
 
 邮件地址表：
 
-```html
-+----+---------+
-| Id | Email   |
-+----+---------+
+```text
++----+------------------+
+| Id | Email            |
++----+------------------+
 | 1  | john@example.com |
-| 2  | bob@example.com |
+| 2  | bob@example.com  |
 | 3  | john@example.com |
-+----+---------+
++----+------------------+
 ```
 
 删除重复的邮件地址：
 
-```html
+```text
 +----+------------------+
 | Id | Email            |
 +----+------------------+
@@ -365,7 +373,7 @@ FROM
     Person p2
 WHERE
     p1.Email = p2.Email
-    AND p1.Id > p2.Id
+    AND p1.Id > p2.Id;
 ```
 
 子查询：
@@ -385,7 +393,7 @@ WHERE
     );
 ```
 
-应该注意的是上述解法额外嵌套了一个 SELECT 语句，如果不这么做，会出现错误：You can't specify target table 'Person' for update in FROM clause。以下演示了这种错误解法。
+需要注意的是，上述解法额外嵌套了一个 SELECT 语句，如果不这么做，会出现错误：You can't specify target table 'Person' for update in FROM clause。这是因为 MySQL 不允许在修改一张表的同时在子查询中读取它；嵌套后内层结果先物化成临时表，外层读的是临时表。以下演示了这种错误解法。
 
 ```sql
 DELETE
@@ -399,7 +407,7 @@ WHERE
     );
 ```
 
-参考：[pMySQL Error 1093 - Can't specify target table for update in FROM clause](https://stackoverflow.com/questions/45494/mysql-error-1093-cant-specify-target-table-for-update-in-from-clause)
+参考：[MySQL Error 1093 - Can't specify target table for update in FROM clause](https://stackoverflow.com/questions/45494/mysql-error-1093-cant-specify-target-table-for-update-in-from-clause)
 
 ### SQL Schema
 
@@ -413,7 +421,7 @@ https://leetcode.com/problems/combine-two-tables/description/
 
 Person 表：
 
-```html
+```text
 +-------------+---------+
 | Column Name | Type    |
 +-------------+---------+
@@ -426,7 +434,7 @@ PersonId is the primary key column for this table.
 
 Address 表：
 
-```html
+```text
 +-------------+---------+
 | Column Name | Type    |
 +-------------+---------+
@@ -483,7 +491,7 @@ https://leetcode.com/problems/employees-earning-more-than-their-managers/descrip
 
 Employee 表：
 
-```html
+```text
 +----+-------+--------+-----------+
 | Id | Name  | Salary | ManagerId |
 +----+-------+--------+-----------+
@@ -531,7 +539,7 @@ https://leetcode.com/problems/customers-who-never-order/description/
 
 Customers 表：
 
-```html
+```text
 +----+-------+
 | Id | Name  |
 +----+-------+
@@ -544,7 +552,7 @@ Customers 表：
 
 Orders 表：
 
-```html
+```text
 +----+------------+
 | Id | CustomerId |
 +----+------------+
@@ -555,7 +563,7 @@ Orders 表：
 
 查找没有订单的顾客信息：
 
-```html
+```text
 +-----------+
 | Customers |
 +-----------+
@@ -566,7 +574,7 @@ Orders 表：
 
 ### Solution
 
-左外链接
+左外连接
 
 ```sql
 SELECT
@@ -592,6 +600,8 @@ WHERE
         FROM Orders 
     );
 ```
+
+需要注意的是，子查询的结果中有 NULL 时，NOT IN 不返回任何行，这时改用 NOT EXISTS 或者左外连接。
 
 ### SQL Schema
 
@@ -624,7 +634,7 @@ https://leetcode.com/problems/department-highest-salary/description/
 
 Employee 表：
 
-```html
+```text
 +----+-------+--------+--------------+
 | Id | Name  | Salary | DepartmentId |
 +----+-------+--------+--------------+
@@ -637,7 +647,7 @@ Employee 表：
 
 Department 表：
 
-```html
+```text
 +----+----------+
 | Id | Name     |
 +----+----------+
@@ -648,7 +658,7 @@ Department 表：
 
 查找一个 Department 中收入最高者的信息：
 
-```html
+```text
 +------------+----------+--------+
 | Department | Employee | Salary |
 +------------+----------+--------+
@@ -706,7 +716,7 @@ https://leetcode.com/problems/second-highest-salary/description/
 
 ### Description
 
-```html
+```text
 +----+--------+
 | Id | Salary |
 +----+--------+
@@ -718,7 +728,7 @@ https://leetcode.com/problems/second-highest-salary/description/
 
 查找工资第二高的员工。
 
-```html
+```text
 +---------------------+
 | SecondHighestSalary |
 +---------------------+
@@ -730,7 +740,7 @@ https://leetcode.com/problems/second-highest-salary/description/
 
 ### Solution
 
-为了在没有查找到数据时返回 null，需要在查询结果外面再套一层 SELECT。
+为了在没有查找到数据时返回 null，需要在查询结果外面再套一层 SELECT：作为标量子查询，没有结果时它的值为 NULL。
 
 ```sql
 SELECT
@@ -762,8 +772,10 @@ VALUES
 
 ### Solution
 
+LIMIT 的参数不能是 N - 1 这样的表达式，因此先把 N 减 1。
+
 ```sql
-CREATE FUNCTION getNthHighestSalary ( N INT ) RETURNS INT BEGIN
+CREATE FUNCTION getNthHighestSalary ( N INT ) RETURNS INT READS SQL DATA BEGIN
 
 SET N = N - 1;
 RETURN ( 
@@ -791,7 +803,7 @@ https://leetcode.com/problems/rank-scores/description/
 
 得分表：
 
-```html
+```text
 +----+-------+
 | Id | Score |
 +----+-------+
@@ -806,7 +818,7 @@ https://leetcode.com/problems/rank-scores/description/
 
 将得分排序，并统计排名。
 
-```html
+```text
 +-------+------+
 | Score | Rank |
 +-------+------+
@@ -851,7 +863,7 @@ ORDER BY
 |1|	4.1	|2|	4.2|
 |1|	4.1	|3|	4.3|
 
-可以看到每个 S1.score 都有对应好几条记录，我们再进行分组，并统计每个分组的数量作为 'Rank'
+可以看到每个 S1.score 都有对应好几条记录，再进行分组，并统计每个分组的数量作为 'Rank'。
 
 ```sql
 SELECT
@@ -887,7 +899,7 @@ ORDER BY
 |  4.2  |  2   |
 |  4.1  |  3   |
 
-而我们希望的结果为：
+而希望的结果为：
 
 | score | Rank |
 | :---: | :--: |
@@ -902,12 +914,12 @@ ORDER BY
 |   2   |   4.2    |   3   |   4.2    |
 |   2   |   4.2    |   2   |   4.2    |
 |   3   |   4.2    |   3   |   4.2    |
-|   3   |   4.2    |   2   |   4.1    |
+|   3   |   4.2    |   2   |   4.2    |
 |   1   |   4.1    |   3   |   4.2    |
 |   1   |   4.1    |   2   |   4.2    |
 |   1   |   4.1    |   1   |   4.1    |
 
-我们想要的结果是，把分数相同的放在同一个排名，并且相同分数只占一个位置，例如上面的分数，Id=2 和 Id=3 的记录都有相同的分数，并且最高，他们并列第一。而 Id=1 的记录应该排第二名，而不是第三名。所以在进行 COUNT 计数统计时，我们需要使用 COUNT( DISTINCT S2.score ) 从而只统计一次相同的分数。
+想要的结果是，把分数相同的放在同一个排名，并且相同分数只占一个位置，例如上面的分数，Id=2 和 Id=3 的记录都有相同的分数，并且最高，它们并列第一。而 Id=1 的记录应该排第二名，而不是第三名。所以在进行 COUNT 计数统计时，需要使用 COUNT( DISTINCT S2.score ) 从而只统计一次相同的分数。
 
 ```sql
 SELECT
@@ -921,6 +933,18 @@ GROUP BY
     S1.id, S1.score
 ORDER BY
     S1.score DESC;
+```
+
+MySQL 8.0 起也可以直接用窗口函数 DENSE_RANK()，它给相同的分数相同的排名，并且排名不跳号：
+
+```sql
+SELECT
+    score 'Score',
+    DENSE_RANK() OVER ( ORDER BY score DESC ) 'Rank'
+FROM
+    Scores
+ORDER BY
+    score DESC;
 ```
 
 ### SQL Schema
@@ -948,7 +972,7 @@ https://leetcode.com/problems/consecutive-numbers/description/
 
 数字表：
 
-```html
+```text
 +----+-----+
 | Id | Num |
 +----+-----+
@@ -962,9 +986,9 @@ https://leetcode.com/problems/consecutive-numbers/description/
 +----+-----+
 ```
 
-查找连续出现三次的数字。
+查找至少连续出现三次的数字。
 
-```html
+```text
 +-----------------+
 | ConsecutiveNums |
 +-----------------+
@@ -981,10 +1005,10 @@ FROM
     Logs L1,
     Logs L2,
     Logs L3
-WHERE L1.id = l2.id - 1
+WHERE L1.id = L2.id - 1
     AND L2.id = L3.id - 1
     AND L1.num = L2.num
-    AND l2.num = l3.num;
+    AND L2.num = L3.num;
 ```
 
 ### SQL Schema
@@ -992,9 +1016,9 @@ WHERE L1.id = l2.id - 1
 ```sql
 DROP TABLE
 IF
-    EXISTS LOGS;
-CREATE TABLE LOGS ( Id INT, Num INT );
-INSERT INTO LOGS ( Id, Num )
+    EXISTS Logs;
+CREATE TABLE Logs ( Id INT, Num INT );
+INSERT INTO Logs ( Id, Num )
 VALUES
     ( 1, 1 ),
     ( 2, 1 ),
@@ -1013,7 +1037,7 @@ https://leetcode.com/problems/exchange-seats/description/
 
 seat 表存储着座位对应的学生。
 
-```html
+```text
 +---------+---------+
 |    id   | student |
 +---------+---------+
@@ -1027,7 +1051,7 @@ seat 表存储着座位对应的学生。
 
 要求交换相邻座位的两个学生，如果最后一个座位是奇数，那么不交换这个座位上的学生。
 
-```html
+```text
 +---------+---------+
 |    id   | student |
 +---------+---------+
@@ -1091,3 +1115,8 @@ VALUES
     ( '4', 'Green' ),
     ( '5', 'Jeames' );
 ```
+
+## 参考资料
+
+- [LeetCode 数据库题库](https://leetcode.com/problemset/database/)
+- [MySQL 8.0 Reference Manual](https://dev.mysql.com/doc/refman/8.0/en/)

@@ -27,6 +27,10 @@
         * [13. 分割字符串使得每个部分都是回文数](#13-分割字符串使得每个部分都是回文数)
         * [14. 数独](#14-数独)
         * [15. N 皇后](#15-n-皇后)
+        * [16. 括号生成](#16-括号生成)
+    * [附录：实测](#附录实测)
+        * [A1. 岛屿数量的递归深度](#a1-岛屿数量的递归深度)
+    * [参考资料](#参考资料)
 <!-- GFM-TOC -->
 
 
@@ -34,7 +38,7 @@
 
 ## BFS
 
-<div align="center"> <img src="https://cs-notes-1256109796.cos.ap-guangzhou.myqcloud.com/95903878-725b-4ed9-bded-bc4aae0792a9.jpg"/> </div><br>
+<div align="center"> <img src="pics/search-bfs-layers.png" width="560px"/> </div><br>
 
 广度优先搜索一层一层地进行遍历，每层遍历都是以上一层遍历的结果作为起点，遍历一个距离能访问到的所有节点。需要注意的是，遍历过的节点不能再次被遍历。
 
@@ -54,71 +58,73 @@
 - 4 -\> {}
 - 3 -\> {}
 
-每一层遍历的节点都与根节点距离相同。设 d<sub>i</sub> 表示第 i 个节点与根节点的距离，推导出一个结论：对于先遍历的节点 i 与后遍历的节点 j，有 d<sub>i</sub> <= d<sub>j</sub>。利用这个结论，可以求解最短路径等   **最优解**   问题：第一次遍历到目的节点，其所经过的路径为最短路径。应该注意的是，使用 BFS 只能求解无权图的最短路径，无权图是指从一个节点到另一个节点的代价都记为 1。
+每一层遍历的节点都与根节点距离相同。设 d<sub>i</sub> 表示第 i 个节点与根节点的距离，推导出一个结论：对于先遍历的节点 i 与后遍历的节点 j，有 d<sub>i</sub> <= d<sub>j</sub>。利用这个结论，可以求解最短路径等最优解问题：第一次遍历到目的节点，其所经过的路径为最短路径。需要注意的是，BFS 只能求解无权图的最短路径，无权图是指从一个节点到另一个节点的代价都记为 1。
 
 在程序实现 BFS 时需要考虑以下问题：
 
 - 队列：用来存储每一轮遍历得到的节点；
 - 标记：对于遍历过的节点，应该将它标记，防止重复遍历。
 
+下面的代码每轮先记下队列大小 size，取出的这 size 个节点正好是一层。
+
 ### 1. 计算在网格中从原点到特定点的最短路径长度
 
-1091\. Shortest Path in Binary Matrix(Medium)
+1091\. Shortest Path in Binary Matrix (Medium)
 
-[Leetcode](https://leetcode.com/problems/shortest-path-in-binary-matrix/) / [力扣](https://leetcode-cn.com/problems/shortest-path-in-binary-matrix/)
+[Leetcode](https://leetcode.com/problems/shortest-path-in-binary-matrix/) / [力扣](https://leetcode.cn/problems/shortest-path-in-binary-matrix/)
 
-```html
-[[1,1,0,1],
- [1,0,1,0],
- [1,1,1,1],
- [1,0,1,1]]
+```text
+Input: grid = [[0,0,0],
+               [1,1,0],
+               [1,1,0]]
+Output: 4
 ```
 
-题目描述：0 表示可以经过某个位置，求解从左上角到右下角的最短路径长度。
+题目描述：0 表示可以经过，每一步可以走到相邻的 8 个格子（包括斜对角），求从左上角到右下角最少经过几个格子，无法到达时返回 -1。
 
 ```java
 public int shortestPathBinaryMatrix(int[][] grids) {
-        if (grids == null || grids.length == 0 || grids[0].length == 0) {
-            return -1;
-        }
-        int[][] direction = {{1, -1}, {1, 0}, {1, 1}, {0, -1}, {0, 1}, {-1, -1}, {-1, 0}, {-1, 1}};
-        int m = grids.length, n = grids[0].length;
-        Queue<Pair<Integer, Integer>> queue = new LinkedList<>();
-        queue.add(new Pair<>(0, 0));
-        int pathLength = 0;
-        while (!queue.isEmpty()) {
-            int size = queue.size();
-            pathLength++;
-            while (size-- > 0) {
-                Pair<Integer, Integer> cur = queue.poll();
-                int cr = cur.getKey(), cc = cur.getValue();
-                if (grids[cr][cc] == 1) {
-                    continue;
-                }
-                if (cr == m - 1 && cc == n - 1) {
-                    return pathLength;
-                }
-                grids[cr][cc] = 1; // 标记
-                for (int[] d : direction) {
-                    int nr = cr + d[0], nc = cc + d[1];
-                    if (nr < 0 || nr >= m || nc < 0 || nc >= n) {
-                        continue;
-                    }
-                    queue.add(new Pair<>(nr, nc));
-                }
-            }
-        }
+    if (grids == null || grids.length == 0 || grids[0].length == 0) {
         return -1;
     }
+    int[][] direction = {{1, -1}, {1, 0}, {1, 1}, {0, -1}, {0, 1}, {-1, -1}, {-1, 0}, {-1, 1}};
+    int m = grids.length, n = grids[0].length;
+    Queue<int[]> queue = new LinkedList<>();
+    queue.add(new int[]{0, 0});
+    int pathLength = 0;
+    while (!queue.isEmpty()) {
+        int size = queue.size();
+        pathLength++;
+        while (size-- > 0) {
+            int[] cur = queue.poll();
+            int cr = cur[0], cc = cur[1];
+            if (grids[cr][cc] == 1) {
+                continue;
+            }
+            if (cr == m - 1 && cc == n - 1) {
+                return pathLength;
+            }
+            grids[cr][cc] = 1; // 标记
+            for (int[] d : direction) {
+                int nr = cr + d[0], nc = cc + d[1];
+                if (nr < 0 || nr >= m || nc < 0 || nc >= n) {
+                    continue;
+                }
+                queue.add(new int[]{nr, nc});
+            }
+        }
+    }
+    return -1;
+}
 ```
 
 ### 2. 组成整数的最小平方数数量
 
 279\. Perfect Squares (Medium)
 
-[Leetcode](https://leetcode.com/problems/perfect-squares/description/) / [力扣](https://leetcode-cn.com/problems/perfect-squares/description/)
+[Leetcode](https://leetcode.com/problems/perfect-squares/description/) / [力扣](https://leetcode.cn/problems/perfect-squares/description/)
 
-```html
+```text
 For example, given n = 12, return 3 because 12 = 4 + 4 + 4; given n = 13, return 2 because 13 = 4 + 9.
 ```
 
@@ -161,7 +167,7 @@ public int numSquares(int n) {
 }
 
 /**
- * 生成小于 n 的平方数序列
+ * 生成小于等于 n 的平方数序列
  * @return 1,4,9,...
  */
 private List<Integer> generateSquares(int n) {
@@ -179,11 +185,11 @@ private List<Integer> generateSquares(int n) {
 
 ### 3. 最短单词路径
 
-127\. Word Ladder (Medium)
+127\. Word Ladder (Hard)
 
-[Leetcode](https://leetcode.com/problems/word-ladder/description/) / [力扣](https://leetcode-cn.com/problems/word-ladder/description/)
+[Leetcode](https://leetcode.com/problems/word-ladder/description/) / [力扣](https://leetcode.cn/problems/word-ladder/description/)
 
-```html
+```text
 Input:
 beginWord = "hit",
 endWord = "cog",
@@ -195,7 +201,7 @@ Explanation: As one shortest transformation is "hit" -> "hot" -> "dot" -> "dog" 
 return its length 5.
 ```
 
-```html
+```text
 Input:
 beginWord = "hit"
 endWord = "cog"
@@ -207,6 +213,8 @@ Explanation: The endWord "cog" is not in wordList, therefore no possible transfo
 ```
 
 题目描述：找出一条从 beginWord 到 endWord 的最短路径，每次移动规定为改变一个字符，并且改变之后的字符串必须在 wordList 中。
+
+把每个单词看成节点，只差一个字符的两个单词之间连一条边，问题就变成了无权图的最短路径。
 
 ```java
 public int ladderLength(String beginWord, String endWord, List<String> wordList) {
@@ -277,26 +285,26 @@ private int getShortestPath(List<Integer>[] graphic, int start, int end) {
 
 ## DFS
 
-<div align="center"> <img src="https://cs-notes-1256109796.cos.ap-guangzhou.myqcloud.com/74dc31eb-6baa-47ea-ab1c-d27a0ca35093.png"/> </div><br>
+<div align="center"> <img src="pics/search-dfs-order.png" width="640px"/> </div><br>
 
 广度优先搜索一层一层遍历，每一层得到的所有新节点，要用队列存储起来以备下一层遍历的时候再遍历。
 
-而深度优先搜索在得到一个新节点时立即对新节点进行遍历：从节点 0 出发开始遍历，得到到新节点 6 时，立马对新节点 6 进行遍历，得到新节点 4；如此反复以这种方式遍历新节点，直到没有新节点了，此时返回。返回到根节点 0 的情况是，继续对根节点 0 进行遍历，得到新节点 2，然后继续以上步骤。
+而深度优先搜索在得到一个新节点时立即对新节点进行遍历：从节点 0 出发开始遍历，得到新节点 6 时，立马对新节点 6 进行遍历，得到新节点 4；如此反复以这种方式遍历新节点，直到没有新节点了，此时返回。返回到根节点 0 的情况是，继续对根节点 0 进行遍历，得到新节点 2，然后继续以上步骤。
 
-从一个节点出发，使用 DFS 对一个图进行遍历时，能够遍历到的节点都是从初始节点可达的，DFS 常用来求解这种   **可达性**   问题。
+从一个节点出发，使用 DFS 对一个图进行遍历时，能够遍历到的节点都是从初始节点可达的，DFS 常用来求解这种可达性问题。
 
 在程序实现 DFS 时需要考虑以下问题：
 
-- 栈：用栈来保存当前节点信息，当遍历新节点返回时能够继续遍历当前节点。可以使用递归栈。
+- 栈：用栈来保存当前节点信息，当遍历新节点返回时能够继续遍历当前节点，通常直接使用递归栈；
 - 标记：和 BFS 一样同样需要对已经遍历过的节点进行标记。
 
 ### 1. 查找最大的连通面积
 
 695\. Max Area of Island (Medium)
 
-[Leetcode](https://leetcode.com/problems/max-area-of-island/description/) / [力扣](https://leetcode-cn.com/problems/max-area-of-island/description/)
+[Leetcode](https://leetcode.com/problems/max-area-of-island/description/) / [力扣](https://leetcode.cn/problems/max-area-of-island/description/)
 
-```html
+```text
 [[0,0,1,0,0,0,0,1,0,0,0,0,0],
  [0,0,0,0,0,0,0,1,1,1,0,0,0],
  [0,1,1,0,1,0,0,0,0,0,0,0,0],
@@ -306,6 +314,8 @@ private int getShortestPath(List<Integer>[] graphic, int start, int end) {
  [0,0,0,0,0,0,0,1,1,1,0,0,0],
  [0,0,0,0,0,0,0,1,1,0,0,0,0]]
 ```
+
+题目描述：求上下左右相连的 1 组成的最大区域有多少个格子，上面的例子为 6。
 
 ```java
 private int m, n;
@@ -343,9 +353,9 @@ private int dfs(int[][] grid, int r, int c) {
 
 200\. Number of Islands (Medium)
 
-[Leetcode](https://leetcode.com/problems/number-of-islands/description/) / [力扣](https://leetcode-cn.com/problems/number-of-islands/description/)
+[Leetcode](https://leetcode.com/problems/number-of-islands/description/) / [力扣](https://leetcode.cn/problems/number-of-islands/description/)
 
-```html
+```text
 Input:
 11000
 11000
@@ -355,7 +365,7 @@ Input:
 Output: 3
 ```
 
-可以将矩阵表示看成一张有向图。
+可以将矩阵看成一张无向图，每个岛屿是一个连通分量，每次 DFS 把一整座岛屿改为 0，避免重复计数。
 
 ```java
 private int m, n;
@@ -390,13 +400,36 @@ private void dfs(char[][] grid, int i, int j) {
 }
 ```
 
+每个格子最多被改为 0 一次，之后对它的 dfs 调用都立即返回，而每个格子最多被 4 个相邻格子各调用一次，时间复杂度 O(MN)；全是 1 时递归深度为 MN，空间复杂度 O(MN)。
+
+需要注意的是，递归深度最多等于岛屿的格子数，300 × 300 的网格全是 1 时深达 9 万层，JDK 21 默认的线程栈会溢出（见[附录 A1](#a1-岛屿数量的递归深度)），这时可以把 dfs 换成下面的 BFS：
+
+```java
+private void bfs(char[][] grid, int i, int j) {
+    Queue<int[]> queue = new LinkedList<>();
+    queue.add(new int[]{i, j});
+    grid[i][j] = '0';
+    while (!queue.isEmpty()) {
+        int[] cur = queue.poll();
+        for (int[] d : direction) {
+            int r = cur[0] + d[0], c = cur[1] + d[1];
+            if (r < 0 || r >= m || c < 0 || c >= n || grid[r][c] == '0') {
+                continue;
+            }
+            grid[r][c] = '0';
+            queue.add(new int[]{r, c});
+        }
+    }
+}
+```
+
 ### 3. 好友关系的连通分量数目
 
-547\. Friend Circles (Medium)
+547\. Number of Provinces (Medium)
 
-[Leetcode](https://leetcode.com/problems/friend-circles/description/) / [力扣](https://leetcode-cn.com/problems/friend-circles/description/)
+[Leetcode](https://leetcode.com/problems/number-of-provinces/description/) / [力扣](https://leetcode.cn/problems/number-of-provinces/description/)
 
-```html
+```text
 Input:
 [[1,1,0],
  [1,1,0],
@@ -440,9 +473,9 @@ private void dfs(int[][] M, int i, boolean[] hasVisited) {
 
 130\. Surrounded Regions (Medium)
 
-[Leetcode](https://leetcode.com/problems/surrounded-regions/description/) / [力扣](https://leetcode-cn.com/problems/surrounded-regions/description/)
+[Leetcode](https://leetcode.com/problems/surrounded-regions/description/) / [力扣](https://leetcode.cn/problems/surrounded-regions/description/)
 
-```html
+```text
 For example,
 X X X X
 X O O X
@@ -459,6 +492,8 @@ X O X X
 题目描述：使被 'X' 包围的 'O' 转换为 'X'。
 
 先填充最外侧，剩下的就是里侧了。
+
+<div align="center"> <img src="pics/search-surrounded-regions.png" width="660px"/> </div><br>
 
 ```java
 private int[][] direction = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
@@ -507,9 +542,9 @@ private void dfs(char[][] board, int r, int c) {
 
 417\. Pacific Atlantic Water Flow (Medium)
 
-[Leetcode](https://leetcode.com/problems/pacific-atlantic-water-flow/description/) / [力扣](https://leetcode-cn.com/problems/pacific-atlantic-water-flow/description/)
+[Leetcode](https://leetcode.com/problems/pacific-atlantic-water-flow/description/) / [力扣](https://leetcode.cn/problems/pacific-atlantic-water-flow/description/)
 
-```html
+```text
 Given the following 5x5 matrix:
 
   Pacific ~   ~   ~   ~   ~
@@ -524,7 +559,11 @@ Return:
 [[0, 4], [1, 3], [1, 4], [2, 2], [3, 0], [3, 1], [4, 0]] (positions with parentheses in above matrix).
 ```
 
-左边和上边是太平洋，右边和下边是大西洋，内部的数字代表海拔，海拔高的地方的水能够流到低的地方，求解水能够流到太平洋和大西洋的所有位置。
+左边和上边是太平洋，右边和下边是大西洋，内部的数字代表海拔，水能从一个格子流向海拔不高于它的相邻格子，求解水能够流到太平洋和大西洋的所有位置。
+
+和上一题一样从边界出发：分别从两个大洋的沿岸逆着水流搜索，两边都能走到的格子就是答案。
+
+<div align="center"> <img src="pics/search-pacific-atlantic.png" width="660px"/> </div><br>
 
 ```java
 private int m, n;
@@ -585,23 +624,41 @@ private void dfs(int r, int c, boolean[][] canReach) {
 
 Backtracking（回溯）属于 DFS。
 
-- 普通 DFS 主要用在   **可达性问题**  ，这种问题只需要执行到特点的位置然后返回即可。
-- 而 Backtracking 主要用于求解   **排列组合**   问题，例如有 { 'a','b','c' } 三个字符，求解所有由这三个字符排列得到的字符串，这种问题在执行到特定的位置返回之后还会继续执行求解过程。
+- 普通 DFS 主要用在可达性问题，这种问题只需要执行到特定的位置然后返回即可；
+- 而 Backtracking 主要用于求解排列组合问题，例如有 { 'a','b','c' } 三个字符，求解所有由这三个字符排列得到的字符串，这种问题在执行到特定的位置返回之后还会继续执行求解过程。
+
+各题的代码都是下面的结构，加入结果时要复制当前选择，因为这个列表之后还会被修改：
+
+```text
+backtracking(当前选择):
+    if 满足结束条件:
+        结果.add(复制当前选择)
+        return
+    for 候选 in 这一层的候选:
+        if 不合法: continue
+        做选择（加入列表、标记已访问）
+        backtracking(当前选择)
+        撤销选择（移出列表、取消标记）
+```
 
 因为 Backtracking 不是立即返回，而要继续求解，因此在程序实现时，需要注意对元素的标记问题：
 
 - 在访问一个新元素进入新的递归调用时，需要将新元素标记为已经访问，这样才能在继续递归调用时不用重复访问该元素；
 - 但是在递归返回时，需要将元素标记为未访问，因为只需要保证在一个递归链中不同时访问一个元素，可以访问已经访问过但是不在当前递归链中的元素。
 
+[岛屿数量](#2-矩阵中的连通分量数目)的标记表示格子已经处理过，不再撤销；[在矩阵中寻找字符串](#3-在矩阵中寻找字符串)的标记表示格子在当前路径上，换一条路径时要撤销。
+
+以 N 个互不相同的元素为例：排列有 N! 个，每个复制 O(N)，总时间 O(N·N!)；子集有 2<sup>N</sup> 个，总时间 O(N·2<sup>N</sup>)。这两类问题的额外空间是递归深度 O(N)（不计结果）。
+
 ### 1. 数字键盘组合
 
 17\. Letter Combinations of a Phone Number (Medium)
 
-[Leetcode](https://leetcode.com/problems/letter-combinations-of-a-phone-number/description/) / [力扣](https://leetcode-cn.com/problems/letter-combinations-of-a-phone-number/description/)
+[Leetcode](https://leetcode.com/problems/letter-combinations-of-a-phone-number/description/) / [力扣](https://leetcode.cn/problems/letter-combinations-of-a-phone-number/description/)
 
-<div align="center"> <img src="https://cs-notes-1256109796.cos.ap-guangzhou.myqcloud.com/9823768c-212b-4b1a-b69a-b3f59e07b977.jpg"/> </div><br>
+<div align="center"> <img src="pics/search-phone-keypad.png" width="700px"/> </div><br>
 
-```html
+```text
 Input:Digit string "23"
 Output: ["ad", "ae", "af", "bd", "be", "bf", "cd", "ce", "cf"].
 ```
@@ -635,14 +692,16 @@ private void doCombination(StringBuilder prefix, List<String> combinations, fina
 
 ### 2. IP 地址划分
 
-93\. Restore IP Addresses(Medium)
+93\. Restore IP Addresses (Medium)
 
-[Leetcode](https://leetcode.com/problems/restore-ip-addresses/description/) / [力扣](https://leetcode-cn.com/problems/restore-ip-addresses/description/)
+[Leetcode](https://leetcode.com/problems/restore-ip-addresses/description/) / [力扣](https://leetcode.cn/problems/restore-ip-addresses/description/)
 
-```html
+```text
 Given "25525511135",
 return ["255.255.11.135", "255.255.111.35"].
 ```
+
+每一层截取 1～3 个字符作为一段，段的值不超过 255 且不能有前导 0；截满 4 段且正好用完字符时得到一个结果。
 
 ```java
 public List<String> restoreIpAddresses(String s) {
@@ -680,9 +739,9 @@ private void doRestore(int k, StringBuilder tempAddress, List<String> addresses,
 
 79\. Word Search (Medium)
 
-[Leetcode](https://leetcode.com/problems/word-search/description/) / [力扣](https://leetcode-cn.com/problems/word-search/description/)
+[Leetcode](https://leetcode.com/problems/word-search/description/) / [力扣](https://leetcode.cn/problems/word-search/description/)
 
-```html
+```text
 For example,
 Given board =
 [
@@ -694,6 +753,8 @@ word = "ABCCED", -> returns true,
 word = "SEE", -> returns true,
 word = "ABCB", -> returns false.
 ```
+
+同一个格子在一条路径中只能用一次，例如 "ABCB" 走到 C 之后，相邻的 B 已经在路径上，因此返回 false。
 
 ```java
 private final static int[][] direction = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -751,9 +812,9 @@ private boolean backtracking(int curLen, int r, int c, boolean[][] visited, fina
 
 257\. Binary Tree Paths (Easy)
 
-[Leetcode](https://leetcode.com/problems/binary-tree-paths/description/) / [力扣](https://leetcode-cn.com/problems/binary-tree-paths/description/)
+[Leetcode](https://leetcode.com/problems/binary-tree-paths/description/) / [力扣](https://leetcode.cn/problems/binary-tree-paths/description/)
 
-```html
+```text
   1
  /  \
 2    3
@@ -761,12 +822,11 @@ private boolean backtracking(int curLen, int r, int c, boolean[][] visited, fina
   5
 ```
 
-```html
+```text
 ["1->2->5", "1->3"]
 ```
 
 ```java
-
 public List<String> binaryTreePaths(TreeNode root) {
     List<String> paths = new ArrayList<>();
     if (root == null) {
@@ -811,9 +871,9 @@ private String buildPath(List<Integer> values) {
 
 46\. Permutations (Medium)
 
-[Leetcode](https://leetcode.com/problems/permutations/description/) / [力扣](https://leetcode-cn.com/problems/permutations/description/)
+[Leetcode](https://leetcode.com/problems/permutations/description/) / [力扣](https://leetcode.cn/problems/permutations/description/)
 
-```html
+```text
 [1,2,3] have the following permutations:
 [
   [1,2,3],
@@ -824,6 +884,10 @@ private String buildPath(List<Integer> values) {
   [3,2,1]
 ]
 ```
+
+下图是 [1,2,3] 的前 12 步：
+
+<div align="center"> <img src="pics/search-permute-trace.png" width="620px"/> </div><br>
 
 ```java
 public List<List<Integer>> permute(int[] nums) {
@@ -856,16 +920,20 @@ private void backtracking(List<Integer> permuteList, List<List<Integer>> permute
 
 47\. Permutations II (Medium)
 
-[Leetcode](https://leetcode.com/problems/permutations-ii/description/) / [力扣](https://leetcode-cn.com/problems/permutations-ii/description/)
+[Leetcode](https://leetcode.com/problems/permutations-ii/description/) / [力扣](https://leetcode.cn/problems/permutations-ii/description/)
 
-```html
+```text
 [1,1,2] have the following unique permutations:
 [[1,1,2], [1,2,1], [2,1,1]]
 ```
 
 数组元素可能含有相同的元素，进行排列时就有可能出现重复的排列，要求重复的排列只返回一个。
 
-在实现上，和 Permutations 不同的是要先排序，然后在添加一个元素时，判断这个元素是否等于前一个元素，如果等于，并且前一个元素还未访问，那么就跳过这个元素。
+和 Permutations 不同的是要先排序，让相同的元素相邻；添加一个元素时，如果它等于前一个元素，并且前一个元素还未访问，就跳过这个元素。
+
+这样值相同的元素只能按下标顺序进入路径，每个排列只生成一次：
+
+<div align="center"> <img src="pics/search-perm-dedup.png" width="700px"/> </div><br>
 
 ```java
 public List<List<Integer>> permuteUnique(int[] nums) {
@@ -903,9 +971,9 @@ private void backtracking(List<Integer> permuteList, List<List<Integer>> permute
 
 77\. Combinations (Medium)
 
-[Leetcode](https://leetcode.com/problems/combinations/description/) / [力扣](https://leetcode-cn.com/problems/combinations/description/)
+[Leetcode](https://leetcode.com/problems/combinations/description/) / [力扣](https://leetcode.cn/problems/combinations/description/)
 
-```html
+```text
 If n = 4 and k = 2, a solution is:
 [
   [2,4],
@@ -916,6 +984,8 @@ If n = 4 and k = 2, a solution is:
   [1,4],
 ]
 ```
+
+组合不考虑顺序，所以每一层只从比上一个数大的数中选，选出的组合递增，不会重复。
 
 ```java
 public List<List<Integer>> combine(int n, int k) {
@@ -930,7 +1000,7 @@ private void backtracking(List<Integer> combineList, List<List<Integer>> combina
         combinations.add(new ArrayList<>(combineList));
         return;
     }
-    for (int i = start; i <= n - k + 1; i++) {  // 剪枝
+    for (int i = start; i <= n - k + 1; i++) {  // 剪枝：后面至少还要剩下 k - 1 个数
         combineList.add(i);
         backtracking(combineList, combinations, i + 1, k - 1, n);
         combineList.remove(combineList.size() - 1);
@@ -942,13 +1012,15 @@ private void backtracking(List<Integer> combineList, List<List<Integer>> combina
 
 39\. Combination Sum (Medium)
 
-[Leetcode](https://leetcode.com/problems/combination-sum/description/) / [力扣](https://leetcode-cn.com/problems/combination-sum/description/)
+[Leetcode](https://leetcode.com/problems/combination-sum/description/) / [力扣](https://leetcode.cn/problems/combination-sum/description/)
 
-```html
+```text
 given candidate set [2, 3, 6, 7] and target 7,
 A solution set is:
 [[7],[2, 2, 3]]
 ```
+
+每个数可以重复选取，所以递归时传入 i 而不是 i + 1。
 
 ```java
 public List<List<Integer>> combinationSum(int[] candidates, int target) {
@@ -978,9 +1050,9 @@ private void backtracking(List<Integer> tempCombination, List<List<Integer>> com
 
 40\. Combination Sum II (Medium)
 
-[Leetcode](https://leetcode.com/problems/combination-sum-ii/description/) / [力扣](https://leetcode-cn.com/problems/combination-sum-ii/description/)
+[Leetcode](https://leetcode.com/problems/combination-sum-ii/description/) / [力扣](https://leetcode.cn/problems/combination-sum-ii/description/)
 
-```html
+```text
 For example, given candidate set [10, 1, 2, 7, 6, 1, 5] and target 8,
 A solution set is:
 [
@@ -990,6 +1062,8 @@ A solution set is:
   [1, 1, 6]
 ]
 ```
+
+每个数只能用一次，递归时传入 i + 1；数组中有重复的数，去重方法与 [含有相同元素求排列](#6-含有相同元素求排列) 相同。
 
 ```java
 public List<List<Integer>> combinationSum2(int[] candidates, int target) {
@@ -1025,9 +1099,9 @@ private void backtracking(List<Integer> tempCombination, List<List<Integer>> com
 
 216\. Combination Sum III (Medium)
 
-[Leetcode](https://leetcode.com/problems/combination-sum-iii/description/) / [力扣](https://leetcode-cn.com/problems/combination-sum-iii/description/)
+[Leetcode](https://leetcode.com/problems/combination-sum-iii/description/) / [力扣](https://leetcode.cn/problems/combination-sum-iii/description/)
 
-```html
+```text
 Input: k = 3, n = 9
 
 Output:
@@ -1035,7 +1109,7 @@ Output:
 [[1,2,6], [1,3,5], [2,3,4]]
 ```
 
-从 1-9 数字中选出 k 个数不重复的数，使得它们的和为 n。
+从 1～9 中选出 k 个不重复的数，使得它们的和为 n，写法与 [组合](#7-组合) 相同。
 
 ```java
 public List<List<Integer>> combinationSum3(int k, int n) {
@@ -1067,9 +1141,11 @@ private void backtracking(int k, int n, int start,
 
 78\. Subsets (Medium)
 
-[Leetcode](https://leetcode.com/problems/subsets/description/) / [力扣](https://leetcode-cn.com/problems/subsets/description/)
+[Leetcode](https://leetcode.com/problems/subsets/description/) / [力扣](https://leetcode.cn/problems/subsets/description/)
 
-找出集合的所有子集，子集不能重复，[1, 2] 和 [2, 1] 这种子集算重复
+找出集合的所有子集，子集不能重复，[1, 2] 和 [2, 1] 这种子集算重复。
+
+子集就是大小为 0～n 的所有组合，对每种大小各做一次组合的回溯。
 
 ```java
 public List<List<Integer>> subsets(int[] nums) {
@@ -1100,9 +1176,9 @@ private void backtracking(int start, List<Integer> tempSubset, List<List<Integer
 
 90\. Subsets II (Medium)
 
-[Leetcode](https://leetcode.com/problems/subsets-ii/description/) / [力扣](https://leetcode-cn.com/problems/subsets-ii/description/)
+[Leetcode](https://leetcode.com/problems/subsets-ii/description/) / [力扣](https://leetcode.cn/problems/subsets-ii/description/)
 
-```html
+```text
 For example,
 If nums = [1,2,2], a solution is:
 
@@ -1115,6 +1191,8 @@ If nums = [1,2,2], a solution is:
   []
 ]
 ```
+
+去重方法与 [含有相同元素求排列](#6-含有相同元素求排列) 相同。
 
 ```java
 public List<List<Integer>> subsetsWithDup(int[] nums) {
@@ -1152,9 +1230,9 @@ private void backtracking(int start, List<Integer> tempSubset, List<List<Integer
 
 131\. Palindrome Partitioning (Medium)
 
-[Leetcode](https://leetcode.com/problems/palindrome-partitioning/description/) / [力扣](https://leetcode-cn.com/problems/palindrome-partitioning/description/)
+[Leetcode](https://leetcode.com/problems/palindrome-partitioning/description/) / [力扣](https://leetcode.cn/problems/palindrome-partitioning/description/)
 
-```html
+```text
 For example, given s = "aab",
 Return
 
@@ -1163,6 +1241,8 @@ Return
   ["a","a","b"]
 ]
 ```
+
+每一层从剩余字符串的开头切出一段回文串，再对剩下的部分递归。
 
 ```java
 public List<List<String>> partition(String s) {
@@ -1200,9 +1280,11 @@ private boolean isPalindrome(String s, int begin, int end) {
 
 37\. Sudoku Solver (Hard)
 
-[Leetcode](https://leetcode.com/problems/sudoku-solver/description/) / [力扣](https://leetcode-cn.com/problems/sudoku-solver/description/)
+[Leetcode](https://leetcode.com/problems/sudoku-solver/description/) / [力扣](https://leetcode.cn/problems/sudoku-solver/description/)
 
-<div align="center"> <img src="https://cs-notes-1256109796.cos.ap-guangzhou.myqcloud.com/0e8fdc96-83c1-4798-9abe-45fc91d70b9d.png"/> </div><br>
+<div align="center"> <img src="pics/search-sudoku.png" width="330px"/> </div><br>
+
+用三个标记数组记录每一行、每一列、每一个 3 \* 3 宫中已经出现的数字。找到一个解就返回 true，不再撤销，棋盘上留下的就是答案。
 
 ```java
 private boolean[][] rowsUsed = new boolean[9][10];
@@ -1212,7 +1294,7 @@ private char[][] board;
 
 public void solveSudoku(char[][] board) {
     this.board = board;
-    for (int i = 0; i < 9; i++)
+    for (int i = 0; i < 9; i++) {
         for (int j = 0; j < 9; j++) {
             if (board[i][j] == '.') {
                 continue;
@@ -1222,7 +1304,8 @@ public void solveSudoku(char[][] board) {
             colsUsed[j][num] = true;
             cubesUsed[cubeNum(i, j)][num] = true;
         }
-        backtracking(0, 0);
+    }
+    backtracking(0, 0);
 }
 
 private boolean backtracking(int row, int col) {
@@ -1259,9 +1342,9 @@ private int cubeNum(int i, int j) {
 
 51\. N-Queens (Hard)
 
-[Leetcode](https://leetcode.com/problems/n-queens/description/) / [力扣](https://leetcode-cn.com/problems/n-queens/description/)
+[Leetcode](https://leetcode.com/problems/n-queens/description/) / [力扣](https://leetcode.cn/problems/n-queens/description/)
 
-<div align="center"> <img src="https://cs-notes-1256109796.cos.ap-guangzhou.myqcloud.com/067b310c-6877-40fe-9dcf-10654e737485.jpg"/> </div><br>
+<div align="center"> <img src="pics/search-n-queens.png" width="500px"/> </div><br>
 
 在 n\*n 的矩阵中摆放 n 个皇后，并且每个皇后不能在同一行，同一列，同一对角线上，求所有的 n 皇后的解。
 
@@ -1269,12 +1352,12 @@ private int cubeNum(int i, int j) {
 
 45 度对角线标记数组的长度为 2 \* n - 1，通过下图可以明确 (r, c) 的位置所在的数组下标为 r + c。
 
-<div align="center"> <img src="https://cs-notes-1256109796.cos.ap-guangzhou.myqcloud.com/9c422923-1447-4a3b-a4e1-97e663738187.jpg" width="300px"> </div><br>
+<div align="center"> <img src="pics/search-n-queens-diag45.png" width="420px"/> </div><br>
 
 
 135 度对角线标记数组的长度也是 2 \* n - 1，(r, c) 的位置所在的数组下标为 n - 1 - (r - c)。
 
-<div align="center"> <img src="https://cs-notes-1256109796.cos.ap-guangzhou.myqcloud.com/7a85e285-e152-4116-b6dc-3fab27ba9437.jpg" width="300px"> </div><br>
+<div align="center"> <img src="pics/search-n-queens-diag135.png" width="420px"/> </div><br>
 
 ```java
 private List<List<String>> solutions;
@@ -1322,3 +1405,94 @@ private void backtracking(int row) {
     }
 }
 ```
+
+### 16. 括号生成
+
+22\. Generate Parentheses (Medium)
+
+[Leetcode](https://leetcode.com/problems/generate-parentheses/description/) / [力扣](https://leetcode.cn/problems/generate-parentheses/description/)
+
+```text
+Input: n = 3
+Output: ["((()))","(()())","(())()","()(())","()()()"]
+```
+
+从左到右逐个放括号，每一步只有两种选择，用两条规则剪枝：
+
+- 左括号用了不到 n 个时，才能放左括号；
+- 右括号的个数少于左括号时，才能放右括号，这样任何前缀中右括号都不会多于左括号。
+
+放满 2n 个字符时左右括号各 n 个，得到的就是合法的组合。例如 n = 2 时，第一个字符只能是左括号，第二个字符分出 "((" 和 "()" 两支，之后各自只剩一种放法，得到 "(())" 和 "()()"。
+
+```java
+public List<String> generateParenthesis(int n) {
+    List<String> combinations = new ArrayList<>();
+    backtracking(new StringBuilder(), 0, 0, n, combinations);
+    return combinations;
+}
+
+private void backtracking(StringBuilder prefix, int open, int close, int n, List<String> combinations) {
+    if (prefix.length() == 2 * n) {
+        combinations.add(prefix.toString());
+        return;
+    }
+    if (open < n) {
+        prefix.append('(');
+        backtracking(prefix, open + 1, close, n, combinations);
+        prefix.deleteCharAt(prefix.length() - 1);
+    }
+    if (close < open) {
+        prefix.append(')');
+        backtracking(prefix, open, close + 1, n, combinations);
+        prefix.deleteCharAt(prefix.length() - 1);
+    }
+}
+```
+
+满足这两条规则的前缀总能补成合法的组合，搜索不会走进死路。结果个数是卡特兰数 C(2n, n) / (n + 1)，n = 3 时 5 个，n = 8 时 1430 个；每个结果长 2n，总时间 O(n·C(2n, n) / (n + 1))，约为 O(4<sup>n</sup> / √n)。
+
+## 附录：实测
+
+### A1. 岛屿数量的递归深度
+
+环境：JDK 21.0.13（Temurin，macOS arm64，默认 ThreadStackSize = 2048 KB）。全为 1 的 N × N 网格，用与正文相同的 dfs（方向顺序右、左、下、上，会蛇形走完整个网格）并统计最大递归深度，命令为 `java Deep200 N`：
+
+```java
+static int depth, maxDepth;
+
+static void dfs(char[][] g, int i, int j) {
+    if (i < 0 || i >= m || j < 0 || j >= n || g[i][j] == '0') return;
+    depth++;
+    maxDepth = Math.max(maxDepth, depth);
+    g[i][j] = '0';
+    for (int[] d : direction) dfs(g, i + d[0], j + d[1]);
+    depth--;
+}
+
+// main 中：全 1 的 N × N 网格
+try {
+    dfs(grid, 0, 0);
+    System.out.println(N + "x" + N + " all 1: max recursion depth " + maxDepth);
+} catch (StackOverflowError e) {
+    System.out.println(N + "x" + N + " all 1: StackOverflowError at depth " + depth);
+}
+```
+
+```text
+# 第一次运行
+100x100 all 1: max recursion depth 10000
+200x200 all 1: StackOverflowError at depth 26231
+300x300 all 1: StackOverflowError at depth 25541
+# 第二次运行
+100x100 all 1: max recursion depth 10000
+200x200 all 1: StackOverflowError at depth 21931
+300x300 all 1: StackOverflowError at depth 14533
+```
+
+正文的 numIslands 在 200 × 200 和 300 × 300 时同样抛出 StackOverflowError；换成 BFS 后三种规模都返回 1。溢出的深度与栈帧大小、JIT 编译状态有关，每次运行不同。
+
+## 参考资料
+
+- [LeetCode 题库](https://leetcode.com/problemset/)
+- Sedgewick R, Wayne K. 算法（第 4 版）[M]. 人民邮电出版社, 2012.
+- [Algorithms, 4th Edition](https://algs4.cs.princeton.edu/home/)
