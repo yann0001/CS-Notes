@@ -1,0 +1,131 @@
+name: Sync upstream safely
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '11 16 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'yann0001/CS-Notes' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check upstream and protect local changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: CyC2018/CS-Notes
+          BRANCH: master
+          MODE: mirror
+          BASELINE: 'b70121d377cb6005eb65f12b098cd5decd905669'
+        run: |
+          python3 -I - <<'PYTHON'
+          """Synchronize public fork contents without running upstream code."""
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+          from urllib.parse import quote
+
+          repo = os.environ['GITHUB_REPOSITORY']
+          parent = os.environ['SOURCE']
+          branch = os.environ['BRANCH']
+          mode = os.environ['MODE']
+          dest = 'upstream-review' if mode == 'stage' else branch
+          api = 'repos/' + repo
+
+
+          def request(path, method='GET', **data):
+              cmd = ['gh', 'api', path, '--method', method]
+              if data:
+                  cmd.extend(['--input', '-'])
+              return json.loads(subprocess.check_output(cmd, input=json.dumps(data).encode() if data else None))
+
+
+          def summary(text):
+              print(text)
+              with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as f:
+                  print(text, file=f)
+
+
+          def tree(commit):
+              obj = request(f'{api}/git/trees/{commit}')
+              if obj['truncated']:
+                  raise RuntimeError('Incomplete root tree')
+              return {i['path']: {k: i[k] for k in ('path', 'type', 'mode', 'sha')} for i in obj['tree']}
+
+
+          def run():
+              meta = request(api)
+              if meta['private'] or meta['default_branch'] != branch or meta['parent']['full_name'] != parent:
+                  raise RuntimeError('Fork or upstream changed. Review configuration.')
+              source_branch = meta['parent']['default_branch']
+              target = request('repos/' + parent + '/branches/' + quote(source_branch, safe=''))['commit']['sha']
+              current = request(api + '/git/ref/heads/' + quote(branch, safe=''))['object']['sha']
+              summary(f'[{parent}@{target[:9]}](https://github.com/{parent}/commit/{target})')
+              if current != os.environ['GITHUB_SHA']:
+                  summary('Branch moved. Deferring this run.')
+                  return
+              if mode == 'review':
+                  info = request(f'{api}/compare/{current}...{target}?per_page=1')
+                  summary(f'Upstream has {info["ahead_by"]} commits to review. Automatic deployment is off.')
+                  summary(f'[Review changes](https://github.com/{repo}/compare/{branch}...{parent.split("/")[0]}:{source_branch})')
+                  return
+              initial = os.environ['BASELINE']
+              if dest == branch:
+                  head = current
+              else:
+                  refs = request(api + '/git/matching-refs/heads/' + dest)
+                  head = next((ref['object']['sha'] for ref in refs if ref['ref'] == 'refs/heads/' + dest), None)
+              if head:
+                  prior = request(f'{api}/git/commits/{head}')
+                  if prior['message'].startswith('chore(sync): update from ' + parent + ' '):
+                      if len(prior['parents']) not in (1, 2):
+                          raise RuntimeError('Unexpected sync history.')
+                      initial = prior['parents'][-1]['sha']
+                      expected = f'chore(sync): update from {parent} {initial[:12]} [skip ci] [skip-version]'
+                      if prior['message'].strip() != expected:
+                          raise RuntimeError('Unexpected sync commit. Manual review required.')
+                  elif dest != branch:
+                      raise RuntimeError('Review branch changed outside sync. Refusing to overwrite it.')
+                  # Even a matching message must not authorize overwriting local edits.
+                  old = tree(initial)
+                  local = tree(head)
+                  old.pop('.github', None)
+                  local.pop('.github', None)
+                  if local != old:
+                      raise RuntimeError('Local work detected. Review changes before merging.')
+              if mode == 'stage':
+                  summary('Review upstream-review separately. The default branch stays untouched.')
+              if head and initial == target:
+                  summary('Already up to date.')
+                  return
+              if mode == 'mirror' or head:
+                  comparison = request(f'{api}/compare/{initial}...{target}?per_page=1')
+                  if comparison['status'] not in ('ahead', 'identical'):
+                      raise RuntimeError('Upstream history diverged. Review required.')
+              upstream = tree(target)
+              local = tree(current)
+              upstream.pop('.github', None)
+              if '.github' in local:
+                  upstream['.github'] = local['.github']
+              # Reuse blobs and subtrees from the same fork network. No checkout, no secrets.
+              new_tree = request(api + '/git/trees', 'POST', tree=list(upstream.values()))['sha']
+              parents = ([head] if head else []) + [target]
+              new = request(api + '/git/commits', 'POST', parents=parents, tree=new_tree,
+                            message=f'chore(sync): update from {parent} {target[:12]} [skip ci] [skip-version]')['sha']
+              if head:
+                  request(api + '/git/refs/heads/' + quote(dest, safe=''), 'PATCH', sha=new, force=False)
+              else:
+                  request(api + '/git/refs', 'POST', ref='refs/heads/' + dest, sha=new)
+              summary(f'Updated [{dest}](https://github.com/{repo}/commit/{new}).')
+
+
+          run()
+          PYTHON
